@@ -31,6 +31,8 @@ ON_PUBLISH = ("article_mt4_", "guide_mt4_", "free_n")  # 予定の日を待た�
 EXPIRING = ("re_mt4_01",)  # 文面に期限が入っている告知のid
 GRACE_HOURS = 24
 QUIET_FROM, QUIET_UNTIL = 23, 7  # この時間帯(JST)は告知を出さず、次の実行に回す
+# 投稿をやめたSNS(2026-12-01 ユーザー指定: Threads・Instagram は効果が薄いのでやめる)。該当の行は skipped にする
+DISABLED_PLATFORMS = {"threads", "instagram"}
 # 告知に使わない言葉(記事の生成と同じ一覧 + 「必ず」)。投稿の直前に確かめる(2026-11-06 追加)
 BANNED = ["おすすめ", "推奨", "優秀", "最強", "必勝", "稼げる", "安全", "危険", "詐欺", "買うべき", "避けるべき", "合格", "不合格", "必ず"]
 # 1行目(題名の行)に入っていた場合の言い換え
@@ -90,6 +92,10 @@ def run(now, dry_run, is_note_published, post_one):
     published_cache = {}
     for row in rows:
         if row.get("status", "pending") != "pending":
+            continue
+        if row["platform"] in DISABLED_PLATFORMS:
+            row["status"] = "skipped"
+            changed = True
             continue
         due = datetime.datetime.fromisoformat(row["due"]).replace(tzinfo=JST)
         if due > now and not row["id"].startswith(ON_PUBLISH):

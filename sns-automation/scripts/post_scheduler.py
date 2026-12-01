@@ -332,6 +332,10 @@ def main_slots():
     any_success = False
 
     for platform in platforms:
+        # 2026-12-01: Threads・Instagram への投稿はやめた(mt4_dated_posts.DISABLED_PLATFORMS と同じ)
+        import mt4_dated_posts as disabled_check
+        if platform in disabled_check.DISABLED_PLATFORMS:
+            continue
         key = state_key(slot["id"], platform)
         if not dry_run and state.get(key) == occ_label:
             print(f"[{platform}] この回({occ_label})は投稿済みのためスキップします。")
