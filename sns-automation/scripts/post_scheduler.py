@@ -68,6 +68,20 @@ TOLERANCE_MINUTES = 660
 
 # ネタ帳の「何回目の投稿か」を数える起点(これより前の日付は使わない)。
 EPOCH = datetime.date(2026, 1, 1)
+# リンクのない豆知識の投稿に足す、noteの「はじめての方へ」の記事
+GUIDE_URL = "https://note.com/eaanalysis/n/n6528e8b309cf"
+
+
+def x_weighted_len(text):
+    """Xの文字数の数え方(URLは23、全角などは2)でおおよその長さを返す。"""
+    import re
+    n = 0
+    for part in re.split(r"(https?://\S+)", text):
+        if part.startswith("http"):
+            n += 23
+        else:
+            n += sum(1 if ord(c) < 0x1100 else 2 for c in part)
+    return n
 
 
 def now_jst() -> datetime.datetime:
@@ -255,7 +269,13 @@ def build_random_message(templates, platform, occ):
         extra = templates.get("hashtags_extra", "")
         if extra:
             hashtags = f"{hashtags} {extra}"
-    message = f"{item['text']}\n\n{hashtags}".strip()
+    text = item["text"]
+    # リンクのない豆知識には、「はじめての方へ」の記事のリンクを足す(Xの文字数に収まるときだけ)。2026-12-14 追加
+    if platform == "x" and "http" not in text:
+        with_link = f"{text}\n\n検証の全体はこちら👇\n{GUIDE_URL}"
+        if x_weighted_len(f"{with_link}\n\n{hashtags}") <= 280:
+            text = with_link
+    message = f"{text}\n\n{hashtags}".strip()
 
     image_path = None
     if platform == "instagram" and TIP_IMAGES:
